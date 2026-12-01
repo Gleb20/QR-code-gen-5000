@@ -1,0 +1,30 @@
+.qr-stats { display: grid; gap: 20px; min-width: 0; }
+.qr-stats .panel { padding: clamp(18px, 3vw, 32px); }
+.qr-stats-head > h2, .qr-ranking h3 { margin: 0 0 18px; }
+.qr-period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.qr-period > * { min-width: 0; }
+.qr-period input { max-width: 100%; }
+.qr-stats-note { font-size: .9rem; color: var(--muted); line-height: 1.5; margin: 12px 0; }
+.qr-stats-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-top: 20px; }
+.qr-stats-total strong { color: var(--ink); font-size: clamp(40px, 6vw, 70px); line-height: 1; letter-spacing: -.05em; }
+.qr-stats-total span, .qr-timeline-axis { color: var(--muted); }
+.qr-stats b, .qr-stats strong { font-variant-numeric: tabular-nums; }
+.qr-timeline { margin-top: 24px; }
+.qr-timeline-bars { height: 110px; display: flex; align-items: stretch; gap: 3px; border-bottom: 1px solid var(--line); }
+.qr-timeline-space { display: flex; align-items: flex-end; flex: 1; }
+.qr-timeline-space i { display: block; width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; }
+.qr-timeline-axis { display: flex; justify-content: space-between; font-size: .8rem; margin-top: 7px; }
+.qr-ranking ul, .qr-daily ul { list-style: none; padding: 0; margin: 0; }
+.qr-daily { margin-top: 16px; }
+.qr-daily summary { cursor: pointer; color: var(--accent); font-size: .92rem; }
+.qr-daily li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.qr-rankings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.qr-ranking { min-width: 0; }
+.qr-ranking li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px 10px; align-items: baseline; margin-top: 14px; }
+.qr-ranking li > span:first-child { overflow-wrap: anywhere; }
+.qr-rank-track { grid-column: 1 / -1; height: 3px; background: var(--wash); }
+.qr-rank-track i { display: block; background: var(--accent); height: 100%; }
+@media (max-width: 560px) {
+  .qr-period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .qr-period > button { justify-self: start; }
+}
