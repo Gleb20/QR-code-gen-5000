@@ -80,6 +80,7 @@ class Store:
         target = destination(project['target_url'], code['tags'])
         if len(target.encode('utf-16le')) > 8000:
             raise HTTPException(422, 'Итоговая ссылка с метками слишком длинная для Excel. Сократите её до 4000 символов.')
+        stem = stem.encode('utf-8')[:160].decode('utf-8', errors='ignore')
         return {'id': code['id'], 'name': code['name'], 'filename': f"{stem}-{code['id']}.svg", 'tags': code['tags'],
                 'field_labels': code['field_labels'], 'qr_url': self.qr_base + project['id'] + '/' + code['id'],
                 'target_url': target}
@@ -94,13 +95,13 @@ class Store:
         fingerprint = digest(data.model_dump(mode='json', exclude={'request_id'}))
         with self.transaction(write=True) as conn:
             project_id = token_urlsafe(9)
-            result = conn.execute(self.insert(projects).values(id=project_id, name=data.name, target_url=data.target_url,
+            conn.execute(self.insert(projects).values(id=project_id, name=data.name, target_url=data.target_url,
                 created_at=datetime.now(timezone.utc).isoformat(), fields=[field.model_dump() for field in data.fields],
                 request_id=str(data.request_id), request_hash=fingerprint).on_conflict_do_nothing(index_elements=['request_id']))
             row = conn.execute(select(projects).where(projects.c.request_id == str(data.request_id)).with_for_update()).mappings().one()
             if row['request_hash'] != fingerprint:
                 raise HTTPException(409, 'Этот запрос уже использовался для другого проекта')
-            if result.rowcount == 1:
+            if row['id'] == project_id:
                 self.append(conn, row, data.codes)
             return self.output(conn, row)
 

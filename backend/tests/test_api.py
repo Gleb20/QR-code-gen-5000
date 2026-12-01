@@ -120,3 +120,27 @@ def test_archive_contains_selected_real_biff_hyperlinks_and_svg(client):
 def test_reject_invalid_target(client, bad_url):
     data = payload()
     assert client.post('/projects', json={**data, 'target_url': bad_url}).status_code == 422
+
+
+def test_oversize_final_url_rolls_back_whole_batch_and_target(client):
+    item = create(client)
+    path = '/projects/' + item['id']
+    fields = [{'key': f'dim{i}', 'label': f'Поле {i}'} for i in range(8)]
+    giant = {f['key']: {'label': 'Вариант', 'value': 'я' * 128} for f in fields}
+    bad = client.post(path + '/codes', json={'fields': fields, 'codes': [
+        {'name': 'Маленький', 'tags': {'dim0': {'label': 'А', 'value': 'a'}}}, {'name': 'Большой', 'tags': giant}]})
+    assert bad.status_code == 422 and client.get(path).json() == item
+    bad_target = 'https://example.net/?s=' + 'x' * 3974
+    assert client.patch(path, json={'target_url': bad_target}).status_code == 422
+    assert client.get(path).json() == item
+
+
+def test_long_url_stays_clickable_without_excel_formulas(client):
+    data = payload()
+    data['target_url'] = 'https://example.org/' + 'a' * 3500
+    item = create(client, data)
+    code = item['codes'][0]
+    result = client.get('/projects/' + item['id'] + '/archive.zip', params={'ids': code['id']})
+    with ZipFile(BytesIO(result.content)) as bundle:
+        sheet = xlrd.open_workbook(file_contents=bundle.read('QR-коды.xls')).sheet_by_index(0)
+        assert sheet.hyperlink_map[1, 3].url_or_path == sheet.cell_value(1, 3) == code['target_url']
