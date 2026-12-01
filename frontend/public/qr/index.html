@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Переход по QR</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #141821; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f7f8fa; }
+      main { max-width: 32rem; margin: 1.5rem; }
+      h1 { font-size: 1.55rem; }
+      p { line-height: 1.5; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="status">Открываем ссылку…</h1>
+      <p id="recovery" hidden>Если страница не открылась, <a id="continue" rel="noreferrer">перейдите по ссылке</a>.</p>
+      <noscript>Чтобы открыть адрес этого QR-кода, включите JavaScript в браузере.</noscript>
+    </main>
+    <script src="./redirect.js"></script>
+  </body>
+</html>
