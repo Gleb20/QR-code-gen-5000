@@ -31,8 +31,6 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_BASE_URL: https://index.itsadesign.ru/qr-api
-      - name: Include design system license
-        run: cp frontend/node_modules/ic-kit/LICENSE frontend/dist/IC-kit-LICENSE.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
