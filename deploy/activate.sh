@@ -84,13 +84,25 @@ target.write_text(config)
 PY
 
 trap 'result=$?; trap - EXIT; if ((result)); then rollback; fi; exit "$result"' EXIT
+check_health() {
+    # Old nginx workers may still serve the site's HTML fallback during reload.
+    # Retry the complete status + JSON check until the QR handler is reachable.
+    for attempt in {1..20}; do
+        if curl --noproxy '*' -fsS --max-time 4 "$@" 2>/dev/null | \
+                python3 -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"' 2>/dev/null; then
+            return 0
+        fi
+        sleep 1
+    done
+    echo "QR endpoint did not return a healthy database status: ${!#}" >&2
+    return 1
+}
 point_to "$release" current
 install -m 0644 "$release/deploy/qr5000.service" "$unit"
 systemctl daemon-reload
 systemctl enable qr5000.service
 systemctl restart qr5000.service
-curl -fsS --retry 15 --retry-all-errors --retry-delay 1 --max-time 4 \
-    http://127.0.0.1:4396/health | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"'
+check_health http://127.0.0.1:4396/health
 install -m 0644 "$release/deploy/qr5000-nginx.conf" "$snippet"
 if ! cmp -s "$backup/candidate" "$vhost"; then
     cmp -s "$backup/vhost" "$vhost"
@@ -99,8 +111,6 @@ if ! cmp -s "$backup/candidate" "$vhost"; then
 fi
 nginx -t
 systemctl reload nginx
-curl -fsS --retry 5 --retry-all-errors --retry-delay 1 --max-time 4 \
-    --resolve index.itsadesign.ru:443:127.0.0.1 https://index.itsadesign.ru/qr-api/health | \
-    python3 -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"'
+check_health --resolve index.itsadesign.ru:443:127.0.0.1 https://index.itsadesign.ru/qr-api/health
 if [[ -n "$prior" && "$prior" != "$release" ]]; then point_to "$prior" previous; fi
 echo "Active release: $release. Snapshot: $backup"
