@@ -48,7 +48,7 @@ function App() {
         <div className="topbar-inner">
           <a href="#/" className="wordmark">
             <span className="wordmark-icon" aria-hidden="true">
-              {icon("Devices/QrCode", 22)}
+              {icon("System Devices/QrCode", 22)}
             </span>
             QR-мастерская
           </a>

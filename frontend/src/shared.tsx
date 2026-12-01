@@ -49,7 +49,7 @@ export function CopyLink({
         size="sm"
         variant="outlined"
         color="neutral"
-        startIcon={icon("Editing/CopySimple")}
+        startIcon={icon("Office & Editing/CopySimple")}
         onClick={copy}
       >
         {copied ? "Ссылка скопирована" : label}

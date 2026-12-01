@@ -40,7 +40,7 @@ export default function Catalog() {
         </div>
         <Button
           size="lg"
-          startIcon={icon("Finances/Plus")}
+          startIcon={icon("Math & Finances/Plus")}
           onClick={() => (location.hash = "/new")}
         >
           Создать проект
@@ -58,7 +58,7 @@ export default function Catalog() {
               aria-label="Поиск проектов"
               type="search"
               placeholder="Название или адрес"
-              startIcon={icon("Devices/MagnifyingGlass")}
+              startIcon={icon("System Devices/MagnifyingGlass")}
               size="md"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -71,7 +71,9 @@ export default function Catalog() {
           <Loading />
         ) : !all.length ? (
           <div className="empty">
-            <span className="empty-icon">{icon("Editing/FolderOpen", 32)}</span>
+            <span className="empty-icon">
+              {icon("Office & Editing/FolderOpen", 32)}
+            </span>
             <h3>Здесь появятся проекты</h3>
             <p>
               Создайте первый проект, чтобы собрать набор QR-кодов для одной
@@ -92,7 +94,7 @@ export default function Catalog() {
               <li key={p.id}>
                 <a href={projectLink(p.id)} className="project-row">
                   <span className={"folder-symbol shade-" + (index % 3)}>
-                    {icon("Editing/FolderSimple", 24)}
+                    {icon("Office & Editing/FolderSimple", 24)}
                   </span>
                   <span className="project-title">
                     <strong>{p.name}</strong>
@@ -109,7 +111,7 @@ export default function Catalog() {
                       timeZone: "Europe/Moscow",
                     })}
                   </span>
-                  {icon("Directions/CaretRight")}
+                  {icon("Arrows & Directions/CaretRight")}
                 </a>
               </li>
             ))}

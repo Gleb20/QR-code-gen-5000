@@ -16,3 +16,28 @@ React-приложение на IC kit и Python-сервис для динам�
 Интерфейс и страница перехода размещены на GitHub Pages по адресу проекта. Страница `qr/#/{projectId}/{qrId}` перенаправляет браузер на HTTPS API. API записывает переход и возвращает временный редирект. Для печатных материалов нужно поддерживать прежние адреса GitHub Pages и редиректа.
 
 Фронтенд собирается в `frontend/` командами `npm ci` и `npm run build`. Переменная `VITE_API_BASE_URL` задаёт адрес API. Рабочий адрес демо — `https://index.itsadesign.ru/qr-api`. В разработке Vite проксирует запросы к локальному бэкенду. Компоненты подключены зависимостью [IC kit](https://github.com/icdesign-bt/ic-kit).
+
+Изменения фронтенда в `main` запускают публикацию Pages. Бэкенд разворачивается отдельно из коммита с резервной копией базы и проверкой HTTPS. [Размещение и откат](deploy/README.md)
+
+## Локальный запуск
+
+Для разработки нужны Python 3.12 и Node.js 22. Запустите API в одном терминале.
+
+```sh
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-test.txt
+QR_PAGE_BASE=http://127.0.0.1:5173/qr/ .venv/bin/uvicorn main:app --port 8000
+```
+
+Для локальных данных API создаёт файл SQLite. PostgreSQL подключается через `DATABASE_URL`. Тесты запускаются командой `.venv/bin/python -m pytest -q`. Workflow GitHub проверяет их на PostgreSQL.
+
+Во втором терминале запустите интерфейс из корня проекта.
+
+```sh
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+Откройте `http://127.0.0.1:5173/`. Локальные SVG ведут на этот компьютер. Для проверки с телефона используйте опубликованное демо.

@@ -100,13 +100,15 @@ export default function Codes({
             <span className="count">{project.codes.length}</span>
           </h2>
         </div>
-        <Button startIcon={icon("Finances/Plus")} onClick={onAdd}>
+        <Button startIcon={icon("Math & Finances/Plus")} onClick={onAdd}>
           Добавить QR-коды
         </Button>
       </div>
       {!project.codes.length ? (
         <div className="empty">
-          <span className="empty-icon">{icon("Devices/QrCode", 32)}</span>
+          <span className="empty-icon">
+            {icon("System Devices/QrCode", 32)}
+          </span>
           <h3>Первый набор ещё не выпущен</h3>
           <p>Добавьте значения меток и выберите сочетания для печати.</p>
         </div>
@@ -123,14 +125,14 @@ export default function Codes({
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              startIcon={icon("Devices/MagnifyingGlass")}
+              startIcon={icon("System Devices/MagnifyingGlass")}
             />
             <div className="download-tools">
               {ids.length > 0 &&
                 (selectedLink.length < 5000 ? (
                   <a className="link-button" href={selectedLink} download>
-                    {icon("Devices/DownloadSimple")} ZIP выбранных ({ids.length}
-                    )
+                    {icon("System Devices/DownloadSimple")} ZIP выбранных (
+                    {ids.length})
                   </a>
                 ) : download ? (
                   <a
@@ -152,7 +154,7 @@ export default function Codes({
                   </Button>
                 ))}
               <a className="link-button" href={path} download>
-                {icon("Devices/DownloadSimple")} Скачать все ZIP
+                {icon("System Devices/DownloadSimple")} Скачать всё (ZIP)
               </a>
             </div>
           </div>
@@ -235,7 +237,7 @@ export default function Codes({
                         download={code.filename}
                         aria-label={`Скачать ${code.name} в SVG`}
                       >
-                        {icon("Devices/DownloadSimple", 16)} SVG
+                        {icon("System Devices/DownloadSimple", 16)} SVG
                       </a>
                     </div>
                   </li>

@@ -195,11 +195,11 @@ export default function ProjectEditor({
       <header className="page-heading">
         <div>
           <a href="#/" className="back">
-            {icon("Directions/ArrowLeft", 15)} Проекты
+            {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
           </a>
           <h1>{project.name}</h1>
           <p className="target">
-            {icon("Devices/LinkSimple", 17)}
+            {icon("System Devices/LinkSimple", 17)}
             <a href={project.target_url} target="_blank" rel="noreferrer">
               {project.target_url}
             </a>
@@ -221,7 +221,7 @@ export default function ProjectEditor({
       </div>
       {notice && section === "codes" && (
         <div role="status" className="notice">
-          {icon("Devices/CheckCircle")} {notice}
+          {icon("System Devices/CheckCircle")} {notice}
         </div>
       )}
       {section === "settings" ? (

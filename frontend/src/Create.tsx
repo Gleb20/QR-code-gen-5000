@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Input } from "ic-kit";
 import {
+  newId,
   api,
   displayUrl,
   errorText,
@@ -32,7 +33,7 @@ export function Create() {
     const payload = { name: name.trim(), target_url: url.trim(), ...data };
     const serialized = JSON.stringify(payload);
     if (previous.current.body !== serialized)
-      previous.current = { body: serialized, key: crypto.randomUUID() };
+      previous.current = { body: serialized, key: newId() };
     const project = await api<Project>(
       "/projects",
       jsonRequest("POST", { ...payload, request_id: previous.current.key }),
@@ -44,7 +45,7 @@ export function Create() {
       <header className="page-heading">
         <div>
           <a className="back" href="#/">
-            {icon("Directions/ArrowLeft", 15)} Проекты
+            {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
           </a>
           <h1>Новый проект</h1>
           <p>Одна целевая ссылка для всех размещений.</p>
@@ -112,7 +113,7 @@ export function Quick({
     setError("");
     if (urlError(url)) return;
     if (previous.current.url !== url.trim())
-      previous.current = { url: url.trim(), key: crypto.randomUUID() };
+      previous.current = { url: url.trim(), key: newId() };
     setBusy(true);
     try {
       const name = displayUrl(url.trim()).slice(0, 180);
@@ -144,7 +145,7 @@ export function Quick({
     <section className={inline ? "quick-banner" : ""}>
       {inline ? (
         <div className="quick-lead">
-          <div className="scan-icon">{icon("Devices/QrCode", 32)}</div>
+          <div className="scan-icon">{icon("System Devices/QrCode", 32)}</div>
           <div>
             <h2>Быстрый QR</h2>
             <p>Один динамический SVG без меток.</p>
@@ -154,7 +155,7 @@ export function Quick({
         <header className="page-heading">
           <div>
             <a className="back" href="#/">
-              {icon("Directions/ArrowLeft", 15)} Проекты
+              {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
             </a>
             <h1>Быстрый QR</h1>
             <p>Один динамический QR-код без меток.</p>
@@ -190,7 +191,7 @@ export function Quick({
               size="lg"
               loading={busy}
               type="submit"
-              startIcon={icon("Devices/DownloadSimple")}
+              startIcon={icon("System Devices/DownloadSimple")}
             >
               {inline ? "Скачать SVG" : "Создать и скачать SVG"}
             </Button>
@@ -216,7 +217,7 @@ export function Quick({
                 href={svgUrl(project.id, project.codes[0].id)}
                 download={project.codes[0].filename}
               >
-                {icon("Devices/DownloadSimple")} Скачать SVG
+                {icon("System Devices/DownloadSimple")} Скачать SVG
               </a>
               <a href={projectLink(project.id)}>Открыть проект</a>
             </div>

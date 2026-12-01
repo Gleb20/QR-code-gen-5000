@@ -899,3 +899,23 @@ main {
     width: calc(100% - 20px);
   }
 }
+@media (max-width: 520px) {
+  .quick-form {
+    grid-template-columns: 1fr;
+  }
+  .quick-form button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .field-actions button,
+  .field-settings summary,
+  .url-details summary {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .project-tabs [role="tab"],
+  .file-link {
+    min-height: 40px;
+  }
+}

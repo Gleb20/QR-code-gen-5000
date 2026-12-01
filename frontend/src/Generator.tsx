@@ -9,6 +9,7 @@ import {
   TextArea,
 } from "ic-kit";
 import {
+  newId,
   countLabel,
   errorText,
   fieldSignature,
@@ -78,7 +79,7 @@ interface DraftField extends Field {
   options: Option[];
 }
 function id() {
-  return crypto.randomUUID();
+  return newId();
 }
 const emptyOption = (): Option => ({
   id: id(),
@@ -449,14 +450,15 @@ export default function Generator({
                   <Input
                     size="sm"
                     label={i === 0 ? "Значение" : ""}
+                    aria-labelledby={undefined}
                     aria-label={`${field.label}, значение ${i + 1}`}
                     placeholder={
                       field.key === "utm_source"
-                        ? "Например, Арбат"
+                        ? "Арбат"
                         : field.key === "utm_medium"
-                          ? "Например, стойка"
+                          ? "Стойка"
                           : field.key === "utm_content"
-                            ? "Например, плакат"
+                            ? "Плакат"
                             : "Название"
                     }
                     value={option.label}
@@ -474,8 +476,9 @@ export default function Generator({
                   <Input
                     size="sm"
                     label={i === 0 ? "В ссылке" : ""}
+                    aria-labelledby={undefined}
                     aria-label={`${field.label}, значение в ссылке ${i + 1}`}
-                    placeholder="Автоматически"
+                    placeholder="Авто"
                     value={option.value}
                     maxLength={128}
                     onChange={(e) =>
@@ -491,7 +494,7 @@ export default function Generator({
                     color="neutral"
                     size="sm"
                     aria-label={`Удалить значение ${i + 1} поля ${field.label}`}
-                    icon={icon("Editing/TrashSimple")}
+                    icon={icon("Office & Editing/TrashSimple")}
                     onClick={() =>
                       updateField(field.id, {
                         options:
@@ -511,7 +514,7 @@ export default function Generator({
                 size="sm"
                 variant="text"
                 disabled={field.options.length >= 500}
-                startIcon={icon("Finances/Plus", 14)}
+                startIcon={icon("Math & Finances/Plus", 14)}
                 onClick={() =>
                   updateField(field.id, {
                     options: [...field.options, emptyOption()],
@@ -540,7 +543,7 @@ export default function Generator({
             <Button
               variant="outlined"
               color="neutral"
-              startIcon={icon("Finances/Plus")}
+              startIcon={icon("Math & Finances/Plus")}
               onClick={() => {
                 let i = 1;
                 while (fields.some((f) => f.key === `utm_extra_${i}`)) i++;
