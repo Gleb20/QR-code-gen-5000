@@ -1,0 +1,25 @@
+[Unit]
+Description=QR-code-gen-5000 API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=qr5000
+Group=qr5000
+WorkingDirectory=/srv/qr-code-gen-5000/current/backend
+Environment=DATABASE_URL=postgresql+psycopg:///qr5000
+Environment=QR_PAGE_BASE=https://gleb20.github.io/QR-code-gen-5000/qr/
+Environment=CORS_ORIGINS=https://gleb20.github.io
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/qr-code-gen-5000/current/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 4396 --no-access-log
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=15s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
