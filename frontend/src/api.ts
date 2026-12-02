@@ -25,8 +25,22 @@ export interface ProjectSummary {
   target_url: string;
   created_at: string;
   qr_count: number;
+  preview_status: "pending" | "ready";
+  preview_url: string | null;
+}
+export interface TreeNode {
+  id: string;
+  parent_id: string | null;
+  key: string | null;
+  field_label: string;
+  label: string;
+  value: string | null;
+  code_id: string | null;
+  archived: boolean;
+  active: boolean;
 }
 export interface Project extends ProjectSummary {
+  tree: TreeNode[];
   fields: Field[];
   codes: QrCode[];
 }
@@ -37,8 +51,6 @@ export const apiBase = (import.meta.env.VITE_API_BASE_URL || "/qr-api").replace(
 export const apiUrl = (path: string) => `${apiBase}${path}`;
 export const projectPath = (id: string) =>
   `/projects/${encodeURIComponent(id)}`;
-export const svgUrl = (id: string, codeId: string) =>
-  apiUrl(`${projectPath(id)}/codes/${encodeURIComponent(codeId)}.svg`);
 export const projectLink = (id: string) =>
   `#/projects/${encodeURIComponent(id)}`;
 export function errorText(error: unknown) {
@@ -121,13 +133,6 @@ export function countLabel(
   labels: [string, string, string] = ["QR-код", "QR-кода", "QR-кодов"],
 ) {
   return `${n.toLocaleString("ru-RU")} ${labels[n % 100 >= 11 && n % 100 <= 14 ? 2 : n % 10 === 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 ? 1 : 2]}`;
-}
-export function fieldSignature(tags: Tags) {
-  return JSON.stringify(
-    Object.keys(tags)
-      .sort()
-      .map((key) => [key, tags[key].value]),
-  );
 }
 export function displayUrl(url: string) {
   try {

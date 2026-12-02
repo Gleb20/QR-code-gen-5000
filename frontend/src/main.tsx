@@ -2,8 +2,8 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "ic-kit/styles.css";
 import "./styles.css";
+import "./catalog.css";
 import Catalog from "./Catalog";
-import { Create, Quick } from "./Create";
 import ProjectEditor from "./ProjectEditor";
 import { icon } from "./shared";
 
@@ -18,12 +18,8 @@ function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   const [route, id, section] = hash.replace(/^#\/?/, "").split("/");
-  const content = !route ? (
-    <Catalog />
-  ) : route === "new" ? (
-    <Create />
-  ) : route === "quick" ? (
-    <Quick />
+  const content = !route || route === "new" || route === "quick" ? (
+    <Catalog focus={!!route} />
   ) : route === "projects" && id && /^[\w-]+$/.test(id) ? (
     <ProjectEditor key={id} id={id} section={section || "codes"} />
   ) : (
@@ -62,12 +58,6 @@ function App() {
               }
             >
               Проекты
-            </a>
-            <a
-              href="#/quick"
-              aria-current={route === "quick" ? "page" : undefined}
-            >
-              Быстрый QR
             </a>
           </nav>
         </div>

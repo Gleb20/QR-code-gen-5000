@@ -1,6 +1,7 @@
-import { Quick } from "./Create";
 import { useEffect, useState } from "react";
-import { Button, Input } from "ic-kit";
+import { Button, ButtonGroup, Input } from "ic-kit";
+import Create from "./Create";
+import ProjectCover from "./ProjectCover";
 import {
   api,
   countLabel,
@@ -11,113 +12,149 @@ import {
 } from "./api";
 import { Failure, icon, Loading } from "./shared";
 
-export default function Catalog() {
-  const [all, setAll] = useState<ProjectSummary[] | null>(null);
+const viewKey = "qr-catalog-view";
+const dateFormat = new Intl.DateTimeFormat("ru", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Europe/Moscow",
+});
+
+export default function Catalog({ focus = false }: { focus?: boolean }) {
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState(() => {
+    try {
+      return localStorage.getItem(viewKey) === "list" ? "list" : "cards";
+    } catch {
+      return "cards";
+    }
+  });
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let remaining = 12;
     setError("");
-    api<ProjectSummary[]>("/projects", { signal: controller.signal })
-      .then(setAll)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(errorText(e));
-      });
-    return () => controller.abort();
+    async function read() {
+      try {
+        const items = await api<ProjectSummary[]>("/projects", {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setProjects(items);
+        if (
+          remaining-- > 0 &&
+          items.some((p) => p.preview_status === "pending")
+        )
+          timer = setTimeout(read, 2000);
+      } catch (cause) {
+        if (!controller.signal.aborted) setError(errorText(cause));
+      }
+    }
+    void read();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [attempt]);
-  const filtered = (all || []).filter((p) =>
-    `${p.name} ${p.target_url}`
+  function changeView(next: string) {
+    setMode(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      /* The current session still has the selected view. */
+    }
+  }
+  const filtered = (projects ?? []).filter((p) =>
+    (p.name + " " + p.target_url)
       .toLocaleLowerCase("ru")
       .includes(query.trim().toLocaleLowerCase("ru")),
   );
   return (
-    <>
-      <header className="page-heading">
-        <div>
-          <h1>Проекты</h1>
-          <p>Общий каталог QR-кодов и их размещений.</p>
-        </div>
-        <Button
-          size="lg"
-          startIcon={icon("Math & Finances/Plus")}
-          onClick={() => (location.hash = "/new")}
-        >
-          Создать проект
-        </Button>
-      </header>
-      <Quick inline onCreated={() => setAttempt((n) => n + 1)} />
-      <section className="catalog panel">
-        <div className="section-heading">
-          <h2>
-            Все проекты{" "}
-            {all !== null && <span className="count">{all.length}</span>}
+    <div className="catalog-page">
+      <Create focus={focus} />
+      <section aria-labelledby="projects-heading">
+        <div className="catalog-toolbar">
+          <h2 id="projects-heading">
+            Проекты{" "}
+            {projects && <span className="count">{projects.length}</span>}
           </h2>
-          {!!all?.length && (
-            <Input
-              aria-label="Поиск проектов"
-              type="search"
-              placeholder="Название или адрес"
-              startIcon={icon("System Devices/MagnifyingGlass")}
-              size="md"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+          <div className="catalog-controls">
+            {!!projects?.length && (
+              <Input
+                aria-label="Найти проект"
+                type="search"
+                placeholder="Найти проект"
+                size="sm"
+                startIcon={icon("System Devices/MagnifyingGlass")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            )}
+            <ButtonGroup
+              aria-label="Вид каталога"
+              value={mode}
+              onChange={changeView}
+              size="sm"
+              color="neutral"
+              variant="tonal"
+              options={[
+                { value: "cards", label: "Карточки" },
+                { value: "list", label: "Список" },
+              ]}
             />
-          )}
+          </div>
         </div>
         {error ? (
           <Failure text={error} retry={() => setAttempt((n) => n + 1)} />
-        ) : !all ? (
+        ) : !projects ? (
           <Loading />
-        ) : !all.length ? (
-          <div className="empty">
-            <span className="empty-icon">
-              {icon("Office & Editing/FolderOpen", 32)}
-            </span>
-            <h3>Здесь появятся проекты</h3>
-            <p>
-              Создайте первый проект, чтобы собрать набор QR-кодов для одной
-              ссылки.
-            </p>
-          </div>
         ) : !filtered.length ? (
-          <div className="empty">
-            <h3>Проектов не найдено</h3>
-            <p>Попробуйте другое название или адрес.</p>
-            <Button variant="text" onClick={() => setQuery("")}>
-              Сбросить поиск
-            </Button>
+          <div className="panel empty">
+            <h3>{query ? "Совпадений нет" : "Пока нет проектов"}</h3>
+            {query ? (
+              <Button variant="text" onClick={() => setQuery("")}>
+                Сбросить поиск
+              </Button>
+            ) : (
+              <p>Создайте первый QR-код по ссылке выше.</p>
+            )}
           </div>
         ) : (
-          <ul className="project-list">
-            {filtered.map((p, index) => (
+          <ul
+            className={
+              mode === "cards"
+                ? "project-grid"
+                : "project-list panel catalog-list"
+            }
+          >
+            {filtered.map((p) => (
               <li key={p.id}>
-                <a href={projectLink(p.id)} className="project-row">
-                  <span className={"folder-symbol shade-" + (index % 3)}>
-                    {icon("Office & Editing/FolderSimple", 24)}
-                  </span>
+                <a
+                  href={projectLink(p.id)}
+                  className={mode === "cards" ? "project-card" : "project-row"}
+                >
+                  <ProjectCover project={p} thumbnail={mode === "list"} />
                   <span className="project-title">
-                    <strong>{p.name}</strong>
+                    {mode === "list" && <strong>{p.name}</strong>}
                     <span>{displayUrl(p.target_url)}</span>
                   </span>
                   <span className="project-count">
                     {countLabel(p.qr_count)}
                   </span>
-                  <span className="date">
-                    {new Date(p.created_at).toLocaleDateString("ru-RU", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                      timeZone: "Europe/Moscow",
-                    })}
-                  </span>
-                  {icon("Arrows & Directions/CaretRight")}
+                  {mode === "list" && (
+                    <time className="date" dateTime={p.created_at}>
+                      {dateFormat.format(new Date(p.created_at))}
+                    </time>
+                  )}
                 </a>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </>
+    </div>
   );
 }

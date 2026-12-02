@@ -10,10 +10,10 @@ import {
   urlError,
   type Project,
 } from "./api";
-import { CopyLink, Failure, icon, Loading } from "./shared";
-import Generator, { type Generation } from "./Generator";
+import { ShareProject, Failure, icon, Loading } from "./shared";
 import Codes from "./Codes";
 import Statistics from "./Statistics";
+import ProjectCover from "./ProjectCover";
 
 function Settings({
   project,
@@ -22,8 +22,10 @@ function Settings({
   project: Project;
   updated: (project: Project) => void;
 }) {
-  const [name, setName] = useState(project.name);
-  const [target, setTarget] = useState(project.target_url);
+  const [draftName, setName] = useState<string | null>(null);
+  const [draftTarget, setTarget] = useState<string | null>(null);
+  const name = draftName ?? project.name;
+  const target = draftTarget ?? project.target_url;
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -63,8 +65,8 @@ function Settings({
         }),
       );
       updated(p);
-      setName(p.name);
-      setTarget(p.target_url);
+      setName(null);
+      setTarget(null);
       setConfirm(false);
       setMessage("Изменения сохранены.");
     } catch (e) {
@@ -133,7 +135,6 @@ function Settings({
 }
 const sections = [
   { value: "codes", label: "QR-коды" },
-  { value: "add", label: "Генератор" },
   { value: "stats", label: "Статистика" },
   { value: "settings", label: "Настройки" },
 ];
@@ -147,7 +148,6 @@ export default function ProjectEditor({
   const [project, setProject] = useState<Project | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [notice, setNotice] = useState("");
   useEffect(() => {
     const ctl = new AbortController();
     setError("");
@@ -162,22 +162,47 @@ export default function ProjectEditor({
   function go(value: string) {
     location.hash = projectLink(id) + (value === "codes" ? "" : `/${value}`);
   }
-  async function save({ fields, codes }: Generation) {
-    const old = project?.codes.length || 0;
-    const p = codes.length
-      ? await api<Project>(
-          `${projectPath(id)}/codes`,
-          jsonRequest("POST", { fields, codes }),
-        )
-      : await api<Project>(projectPath(id), jsonRequest("PATCH", { fields }));
-    setProject(p);
-    setNotice(
-      p.codes.length > old
-        ? `Выпущено ${countLabel(p.codes.length - old)}.`
-        : "Параметры сохранены.",
-    );
-    go("codes");
-  }
+  const previewStatus = project?.preview_status;
+  const currentTarget = project?.target_url;
+  const currentName = project?.name;
+  useEffect(() => {
+    if (previewStatus !== "pending") return;
+    const controller = new AbortController();
+    let timer: number;
+    async function poll(attempt: number) {
+      try {
+        const live = await api<Project>(projectPath(id), {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (live.preview_status === "ready") {
+          setProject((previous) =>
+            previous?.id === id &&
+            previous.preview_status === "pending" &&
+            previous.target_url === live.target_url &&
+            previous.name === currentName
+              ? {
+                  ...previous,
+                  preview_status: live.preview_status,
+                  preview_url: live.preview_url,
+                  name: live.name,
+                }
+              : previous,
+          );
+          return;
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      if (attempt < 14)
+        timer = window.setTimeout(() => poll(attempt + 1), 2000);
+    }
+    timer = window.setTimeout(() => poll(0), 1000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [id, previewStatus, currentTarget, currentName]);
   if (error)
     return (
       <section className="panel stack">
@@ -192,52 +217,50 @@ export default function ProjectEditor({
   const url = new URL(projectLink(project.id), location.href).href;
   return (
     <>
-      <header className="page-heading">
+      <header className="page-heading editor-heading">
         <div>
           <a href="#/" className="back">
             {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
           </a>
-          <h1>{project.name}</h1>
+          <div className="editor-identity">
+            {project.preview_url && (
+              <ProjectCover project={project} thumbnail />
+            )}
+            <h1 title={project.name}>{project.name}</h1>
+          </div>
           <p className="target">
             {icon("System Devices/LinkSimple", 17)}
-            <a href={project.target_url} target="_blank" rel="noreferrer">
+            <a
+              href={project.target_url}
+              title={project.target_url}
+              target="_blank"
+              rel="noreferrer"
+            >
               {project.target_url}
             </a>
           </p>
         </div>
-        <CopyLink url={url} label="Ссылка на проект" />
+        <ShareProject url={url} title={project.name} />
       </header>
       <div className="project-tabs">
         <Tabs
           items={sections}
-          value={section}
+          value={
+            sections.some((item) => item.value === section) ? section : "codes"
+          }
           onChange={(value) => {
-            setNotice("");
             go(value);
           }}
           variant="text"
           aria-label="Разделы проекта"
         />
       </div>
-      {notice && section === "codes" && (
-        <div role="status" className="notice">
-          {icon("System Devices/CheckCircle")} {notice}
-        </div>
-      )}
       {section === "settings" ? (
         <Settings project={project} updated={setProject} />
       ) : section === "stats" ? (
-        <Statistics projectId={id} />
-      ) : section === "add" ? (
-        <Generator
-          initialFields={project.fields}
-          existing={project.codes}
-          name={project.name}
-          target={project.target_url}
-          onSave={save}
-        />
+        <Statistics project={project} />
       ) : (
-        <Codes project={project} onAdd={() => go("add")} />
+        <Codes project={project} updated={setProject} />
       )}
       <p className="access-note">
         Каждый, у кого есть ссылка на проект, может редактировать его и

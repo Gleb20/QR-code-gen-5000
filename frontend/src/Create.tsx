@@ -1,242 +1,84 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Input } from "ic-kit";
 import {
-  newId,
   api,
-  displayUrl,
   errorText,
   jsonRequest,
+  newId,
   projectLink,
-  svgUrl,
   urlError,
   type Project,
 } from "./api";
-import Generator, { defaultFields, type Generation } from "./Generator";
-import { Failure, icon } from "./shared";
+import { Failure } from "./shared";
 
-export function Create() {
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [checked, setChecked] = useState(false);
-  const previous = useRef({ body: "", key: "" });
-  function validate() {
-    setChecked(true);
-    if (!name.trim() || urlError(url)) {
-      document
-        .getElementById(!name.trim() ? "project-name" : "project-url")
-        ?.focus();
-      return false;
-    }
-    return true;
-  }
-  async function save(data: Generation) {
-    const payload = { name: name.trim(), target_url: url.trim(), ...data };
-    const serialized = JSON.stringify(payload);
-    if (previous.current.body !== serialized)
-      previous.current = { body: serialized, key: newId() };
-    const project = await api<Project>(
-      "/projects",
-      jsonRequest("POST", { ...payload, request_id: previous.current.key }),
-    );
-    location.hash = projectLink(project.id);
-  }
-  return (
-    <>
-      <header className="page-heading">
-        <div>
-          <a className="back" href="#/">
-            {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
-          </a>
-          <h1>Новый проект</h1>
-          <p>Одна целевая ссылка для всех размещений.</p>
-        </div>
-      </header>
-      <Generator
-        initialFields={defaultFields}
-        existing={[]}
-        name={name}
-        target={url}
-        onSave={save}
-        validate={validate}
-        isNew
-      >
-        <section className="panel stack">
-          <h2>О проекте</h2>
-          <Input
-            id="project-name"
-            label="Название проекта"
-            placeholder="Например, Городская выставка"
-            value={name}
-            maxLength={180}
-            onChange={(e) => setName(e.target.value)}
-            error={checked && !name.trim()}
-            helperText={
-              checked && !name.trim() ? "Введите название проекта." : undefined
-            }
-            fullWidth
-          />
-          <Input
-            id="project-url"
-            label="Целевая ссылка"
-            placeholder="https://example.ru"
-            type="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            error={checked && !!urlError(url)}
-            helperText={
-              (checked && urlError(url)) ||
-              "Адрес можно изменить после печати QR-кодов."
-            }
-            fullWidth
-          />
-        </section>
-      </Generator>
-    </>
-  );
-}
-export function Quick({
-  inline = false,
-  onCreated,
-}: {
-  inline?: boolean;
-  onCreated?: () => void;
-}) {
-  const [url, setUrl] = useState("");
-  const [checked, setChecked] = useState(false);
-  const [busy, setBusy] = useState(false);
+export default function Create({ focus = false }: { focus?: boolean }) {
+  const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  const [project, setProject] = useState<Project | null>(null);
-  const previous = useRef({ url: "", key: "" });
-  async function create(e: FormEvent) {
-    e.preventDefault();
-    setChecked(true);
+  const [busy, setBusy] = useState(false);
+  const request = useRef({ url: "", id: "" });
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const entered = value.trim();
+    const url =
+      entered && !/^[a-z][a-z\d+.-]*:/i.test(entered)
+        ? "https://" + entered
+        : entered;
+    const problem = urlError(url);
+    if (problem) {
+      setError(problem);
+      document.getElementById("project-url")?.focus();
+      return;
+    }
+    if (request.current.url !== url) request.current = { url, id: newId() };
     setError("");
-    if (urlError(url)) return;
-    if (previous.current.url !== url.trim())
-      previous.current = { url: url.trim(), key: newId() };
     setBusy(true);
     try {
-      const name = displayUrl(url.trim()).slice(0, 180);
-      const result = await api<Project>(
+      const project = await api<Project>(
         "/projects",
         jsonRequest("POST", {
-          name,
-          target_url: url.trim(),
-          fields: [],
-          codes: [{ name, tags: {} }],
-          request_id: previous.current.key,
+          target_url: url,
+          request_id: request.current.id,
         }),
       );
-      setProject(result);
-      onCreated?.();
-      const a = document.createElement("a");
-      a.href = svgUrl(result.id, result.codes[0].id);
-      a.download = result.codes[0].filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch (e) {
-      setError(errorText(e));
+      location.hash = projectLink(project.id);
+    } catch (cause) {
+      setError(errorText(cause));
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <section className={inline ? "quick-banner" : ""}>
-      {inline ? (
-        <div className="quick-lead">
-          <div className="scan-icon">{icon("System Devices/QrCode", 32)}</div>
-          <div>
-            <h2>Быстрый QR</h2>
-            <p>Один динамический SVG без меток.</p>
-          </div>
-        </div>
-      ) : (
-        <header className="page-heading">
-          <div>
-            <a className="back" href="#/">
-              {icon("Arrows & Directions/ArrowLeft", 15)} Проекты
-            </a>
-            <h1>Быстрый QR</h1>
-            <p>Один динамический QR-код без меток.</p>
-          </div>
-        </header>
-      )}
-      {!project ? (
-        <form
-          className={inline ? "quick-form" : "panel stack compact"}
-          noValidate
-          onSubmit={create}
-        >
-          <Input
-            id="quick-url"
-            label={inline ? undefined : "Целевая ссылка"}
-            aria-label="Целевая ссылка для быстрого QR"
-            type="url"
-            placeholder="https://example.ru"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            fullWidth
-            error={checked && !!urlError(url)}
-            helperText={
-              (checked && urlError(url)) ||
-              (!inline
-                ? "Проект сохранится в общем каталоге. Адрес можно будет поменять."
-                : undefined)
-            }
-          />
-          {error && <Failure text={error} />}
-          <div>
-            <Button
-              size="lg"
-              loading={busy}
-              type="submit"
-              startIcon={icon("System Devices/DownloadSimple")}
-            >
-              {inline ? "Скачать SVG" : "Создать и скачать SVG"}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <section className="panel quick-result">
-          <img
-            width="148"
-            height="148"
-            src={svgUrl(project.id, project.codes[0].id)}
-            alt="Готовый QR-код"
-          />
-          <div className="stack">
-            <h2>QR-код готов</h2>
-            <p className="muted">
-              Файл можно скачать повторно. В проекте доступны замена ссылки и
-              статистика.
-            </p>
-            <div className="row">
-              <a
-                className="link-button"
-                href={svgUrl(project.id, project.codes[0].id)}
-                download={project.codes[0].filename}
-              >
-                {icon("System Devices/DownloadSimple")} Скачать SVG
-              </a>
-              <a href={projectLink(project.id)}>Открыть проект</a>
-            </div>
-            <div>
-              <Button
-                variant="text"
-                onClick={() => {
-                  setProject(null);
-                  setUrl("");
-                  setChecked(false);
-                  previous.current = { url: "", key: "" };
-                }}
-              >
-                Создать ещё один QR
-              </Button>
-            </div>
-          </div>
-        </section>
-      )}
+    <section className="panel new-project" aria-labelledby="create-heading">
+      <h1 id="create-heading">Создать QR-код</h1>
+      <p>
+        Вставьте ссылку, чтобы получить QR-код. Метки для отдельных размещений
+        можно добавить в проекте.
+      </p>
+      <form noValidate onSubmit={submit}>
+        <Input
+          id="project-url"
+          aria-label="Ссылка на страницу"
+          type="url"
+          inputMode="url"
+          placeholder="Ссылка на страницу"
+          autoFocus={focus}
+          autoCapitalize="none"
+          autoCorrect="off"
+          value={value}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setError("");
+          }}
+          fullWidth
+        />
+        <Button type="submit" size="lg" loading={busy}>
+          Создать QR-код
+        </Button>
+      </form>
+      {error && <Failure text={error} />}
     </section>
   );
 }
