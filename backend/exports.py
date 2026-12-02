@@ -10,10 +10,23 @@ import xlwt
 from qrcode.image.svg import SvgPathFillImage
 
 
-def svg(url):
+def matrix(url):
     qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=4)
     qr.add_data(url)
-    return qr.make_image(image_factory=SvgPathFillImage).to_string()
+    qr.make(fit=True)
+    return qr
+
+
+def svg(url):
+    return matrix(url).make_image(image_factory=SvgPathFillImage).to_string()
+
+
+def png(url):
+    qr = matrix(url)
+    qr.box_size = max(1, 1024 // (qr.modules_count + 2 * qr.border))
+    data = BytesIO()
+    qr.make_image(fill_color='black', back_color='white').save(data, format='PNG')
+    return data.getvalue()
 
 
 # MS-XLS 2.4.140 HLink; MS-OSHARED 2.3.7.6 URLMoniker and 2.3.7.8 FileMoniker.
@@ -92,4 +105,5 @@ def archive(project, selected):
         result.writestr('QR-коды.xls', workbook(project, selected))
         for code in selected:
             result.writestr('QR SVG/' + code['filename'], svg(code['qr_url']))
+            result.writestr('QR PNG/' + code['filename'][:-4] + '.png', png(code['qr_url']))
     return output.getvalue()

@@ -1,6 +1,6 @@
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import datetime
 from io import BytesIO
 from uuid import uuid4
 from zipfile import ZipFile
@@ -17,7 +17,7 @@ from main import create_app
 @pytest.fixture
 def client(tmp_path):
     database_url = os.getenv('QR_TEST_DATABASE_URL') or 'sqlite:///' + str(tmp_path / 'test.db')
-    with TestClient(create_app(database_url), follow_redirects=False) as client:
+    with TestClient(create_app(database_url, metadata_loader=None), follow_redirects=False) as client:
         yield client
 
 
@@ -44,7 +44,7 @@ def test_immutable_code_and_real_redirect(client, monkeypatch):
     assert client.get(path).json()['fields'][0]['options'][0]['value'] == 'svo'
     assert client.head(redirect).status_code == 302
     assert client.get(path + '/stats').json()['total'] == 0
-    monkeypatch.setattr(store, 'day_in_moscow', lambda: date(2026, 12, 1))
+    monkeypatch.setattr(store, 'now_in_moscow', lambda: datetime(2026, 12, 1, 15, tzinfo=store.MOSCOW))
     first = client.get(redirect)
     assert first.status_code == 302
     assert 'no-store' in first.headers['Cache-Control']
@@ -99,11 +99,11 @@ def test_archive_contains_selected_real_biff_hyperlinks_and_svg(client):
     code = item['codes'][0]
     archive_path = path + '/archive.zip'
     full = ZipFile(BytesIO(client.get(archive_path).content))
-    assert len(full.namelist()) == 3
+    assert len(full.namelist()) == 5
     for res in [client.get(archive_path, params={'ids': code['id']}), client.post(archive_path, json={'ids': [code['id']]})]:
         assert res.status_code == 200 and res.headers['Content-Type'] == 'application/zip'
         with ZipFile(BytesIO(res.content)) as bundle:
-            assert set(bundle.namelist()) == {'QR SVG/' + code['filename'], 'QR-коды.xls'}
+            assert set(bundle.namelist()) == {'QR SVG/' + code['filename'], 'QR PNG/' + code['filename'][:-4] + '.png', 'QR-коды.xls'}
             assert bundle.read('QR SVG/' + code['filename']) == client.get(path + '/codes/' + code['id'] + '.svg').content
             book = xlrd.open_workbook(file_contents=bundle.read('QR-коды.xls'), formatting_info=True)
             assert book.biff_version == 80

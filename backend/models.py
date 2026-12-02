@@ -72,7 +72,7 @@ class ProjectInput(FieldInput):
 
 
 class Create(ProjectInput):
-    name: Name
+    name: Name | None = None
     target_url: str
     fields: list[TagField] = Field(default_factory=list, max_length=24)
     codes: list[CodeInput] = Field(default_factory=list, max_length=500)
@@ -83,8 +83,21 @@ class AddCodes(FieldInput):
     codes: list[CodeInput] = Field(min_length=1, max_length=500)
 
 
+class Branch(Input):
+    parent_id: str
+    key: Key
+    field_label: TagText
+    values: list[Tag] = Field(min_length=1, max_length=500)
+
+
+class BranchEdit(Input):
+    label: TagText | None = None
+    field_label: TagText | None = None
+    archived: bool | None = None
+
+
 class Selection(Input):
-    ids: list[str] = Field(min_length=1, max_length=2000)
+    ids: list[str] = Field(min_length=1, max_length=2001)
 
 
 def digest(value):
